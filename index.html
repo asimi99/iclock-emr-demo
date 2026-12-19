@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iClock inside an EMR: concept demo</title>
+<meta name="description" content="Concept demo: retina findings typed or dictated into an EMR note become a fundus schematic as you go. Invented patient. Not a real EMR.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4f6;--surface:#fff;--ink:#111827;--muted:#5b6472;--line:#e1e4e9;--line2:#c9ced6;--accent:#1f3a5f;--soft:#e9eef6;--warn:#9a5b00;--warnbg:#fff4d6;--red:#b42318;--paper:#fdfcf8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ribbon{background:var(--warnbg);color:#5c3b00;font-size:12.5px;padding:6px 14px;text-align:center;border-bottom:1px solid #ecd9a0}
+.top{display:flex;align-items:center;gap:14px;height:48px;padding:0 14px;background:var(--accent);color:#fff}
+.top b{font-weight:700;letter-spacing:-.01em}
+.top .search{flex:1;max-width:420px;background:rgba(255,255,255,.14);border:0;border-radius:6px;color:#fff;padding:7px 10px;font:inherit}
+.top .search::placeholder{color:rgba(255,255,255,.7)}
+.top .who{margin-left:auto;font-size:13px;opacity:.9}
+.shell{display:grid;grid-template-columns:64px minmax(0,1fr);min-height:calc(100% - 80px)}
+.nav{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:8px 0;gap:2px}
+.nav button{border:0;background:none;padding:10px 2px;font-size:10.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px}
+.nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--accent);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+main{min-width:0}
+.banner{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;background:#fff;border-bottom:1px solid var(--line);padding:12px 18px}
+.banner h1{font-size:18px;margin:0;font-weight:700}
+.banner span{color:var(--muted);font-size:13px}
+.banner span b{color:var(--ink);font-weight:500}
+.banner .alert{color:var(--red);font-weight:600}
+.tag{font-size:11px;font-weight:600;background:var(--warnbg);color:#5c3b00;border-radius:4px;padding:2px 6px}
+.tabs{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 12px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+.body{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;padding:14px 18px 60px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px}
+.side .card{padding:12px 14px;margin-bottom:12px}
+.side h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--muted);text-transform:none}
+.side ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}
+.side li small{color:var(--muted);display:block}
+.note{padding:0}
+.note-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.note-head h2{font-size:15px;margin:0;font-weight:700}
+.note-head .meta{color:var(--muted);font-size:13px}
+.note-head .sp{flex:1}
+.btn{border:1px solid var(--line2);background:#fff;border-radius:6px;padding:6px 12px;font-weight:500}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.sec{padding:12px 16px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec>label,.sec>.lab{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+textarea,input[type=text]{width:100%;border:1px solid var(--line2);border-radius:6px;padding:8px 10px;font:inherit;color:inherit;background:#fff;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+table.ex{border-collapse:collapse;width:100%;max-width:520px}
+table.ex th,table.ex td{padding:4px 6px;text-align:left;font-weight:400}
+table.ex th{color:var(--muted);font-size:12px;font-weight:600}
+table.ex input{padding:5px 8px}
+.badge{font-size:11px;font-weight:600;color:var(--accent);background:var(--soft);border-radius:4px;padding:2px 7px}
+.eyes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.eye h4{margin:0 0 6px;font-size:13px;font-weight:700}
+.eye h4 small{font-weight:400;color:var(--muted)}
+.box{position:relative}
+.box textarea{min-height:92px;padding-right:48px}
+.mic{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);background:#fff;display:grid;place-items:center}
+.mic svg{width:17px;height:17px;fill:none;stroke:var(--accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mic.on{background:var(--red);border-color:var(--red);animation:ring 1.4s ease-out infinite}
+.mic.on svg{stroke:#fff}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(180,35,24,.5)}100%{box-shadow:0 0 0 12px rgba(180,35,24,0)}}
+.heard{min-height:18px;font-size:12.5px;color:var(--muted);font-style:italic;margin:4px 2px 0}
+.chartwrap{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:6px}
+.chartwrap svg{display:block;width:100%;height:auto;max-width:440px;margin:0 auto}
+.cap{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:2px 6px 0}
+ol.legend{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}
+ol.legend li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+ol.legend .n{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid var(--ink);border-radius:50%;font-size:11px;font-weight:600;flex:none}
+.flag{font-size:11.5px;background:var(--warnbg);color:var(--warn);border-radius:4px;padding:1px 6px}
+.miss{font-size:12.5px;color:var(--muted);margin-top:6px}
+.empty{font-size:13px;color:var(--muted);margin-top:8px}
+.help{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111827;color:#fff;border-radius:6px;padding:8px 14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}table.ex th:first-child{font-size:11px}.nav{flex-direction:row;justify-content:space-around;border-right:0;border-bottom:1px solid var(--line);padding:0}.nav button.on{box-shadow:inset 0 -3px 0 var(--accent)}.body{grid-template-columns:1fr;padding:12px}.eyes{grid-template-columns:1fr}.top .search{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="ribbon">Concept demo for discussion. This is a generic EMR layout, not a real product's screen. The patient is invented. Do not enter real patient information.</div>
+<header class="top"><b>Clinic EMR</b><input class="search" placeholder="Search patients" aria-label="Search patients (not part of this demo)" readonly><span class="who">Dr. Demo · Retina</span></header>
+
+<div class="shell">
+<nav class="nav" aria-label="Main">
+  <button data-x><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</button>
+  <button data-x><svg viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/></svg>Inbox</button>
+  <button class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6 8-6s7 1.500 8 6"/></svg>Patients</button>
+  <button data-x><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Tasks</button>
+  <button data-x><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>Billing</button>
+</nav>
+
+<main>
+  <div class="banner">
+    <h1>Morgan Sample</h1><span class="tag">INVENTED PATIENT</span>
+    <span>Born <b>March 14, 1961</b> (65)</span><span>PHIN <b>000 000 000</b></span><span>Referred by <b>Dr. Example, optometry</b></span><span class="alert">Allergy: sulfa</span>
+  </div>
+  <div class="tabs" role="tablist">
+    <button data-x>Summary</button><button class="on">Notes</button><button data-x>Prescriptions</button><button data-x>Labs &amp; imaging</button><button data-x>Letters</button><button data-x>Forms</button>
+  </div>
+
+  <div class="body">
+    <aside class="side">
+      <div class="card"><h3>Problems</h3><ul><li>Myopia, both eyes</li><li>Pseudophakia, right eye</li><li>Type 2 diabetes</li></ul></div>
+      <div class="card"><h3>Medications</h3><ul><li>Metformin 500 mg twice daily</li><li>Latanoprost 0.005% nightly, both eyes</li></ul></div>
+      <div class="card"><h3>Past visits</h3><ul><li>Retina consult<small>today, in progress</small></li><li>Optometry referral letter<small>December 15, 2026</small></li></ul></div>
+    </aside>
+
+    <section class="card note" aria-label="Encounter note">
+      <div class="note-head">
+        <h2>Retina consult</h2><span class="meta">December 19, 2026 · draft</span><span class="sp"></span>
+        <button class="btn" id="sample">Fill a sample exam</button>
+        <button class="btn" id="clear">Clear findings</button>
+        <button class="btn pri" id="sign">Sign note</button>
+      </div>
+
+      <div class="sec"><label for="rfv">Reason for visit</label><textarea id="rfv" rows="2">Flashes and floaters in the right eye for 3 days. No curtain or shadow.</textarea></div>
+
+      <div class="sec"><div class="lab">Vision and pressure</div>
+        <table class="ex"><tr><th></th><th>Right eye (OD)</th><th>Left eye (OS)</th></tr>
+        <tr><th>Visual acuity</th><td><input type="text" value="20/25" aria-label="Visual acuity right"></td><td><input type="text" value="20/20" aria-label="Visual acuity left"></td></tr>
+        <tr><th>IOP (mmHg)</th><td><input type="text" value="15" aria-label="Pressure right"></td><td><input type="text" value="16" aria-label="Pressure left"></td></tr></table>
+      </div>
+
+      <div class="sec"><label for="ant">Anterior segment</label><textarea id="ant" rows="2">OD: posterior chamber lens well centred, pigment cells in the anterior vitreous. OS: mild nuclear sclerosis.</textarea></div>
+
+      <div class="sec">
+        <div class="lab">Retina findings <span class="badge">iClock</span></div>
+        <p class="help">Type findings the way you would dictate them, or press the microphone. The schematic draws itself as you go and is saved with the note.</p>
+        <div class="eyes">
+          <div class="eye" data-eye="OD">
+            <h4>OD <small>right eye</small></h4>
+            <div class="box"><textarea id="tx-OD" aria-label="Retina findings, right eye" placeholder="e.g. horseshoe tear at 11 o'clock anterior to the equator, half a disc diameter"></textarea>
+              <button class="mic" data-mic="OD" aria-label="Dictate right eye findings" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0013 0M12 17.500V21M8.500 21h7"/></svg></button></div>
+            <div class="heard" id="hd-OD"></div>
+            <div class="chartwrap"><svg id="ch-OD" viewBox="0 0 440 440" role="img" aria-label="Fundus schematic, right eye"></svg><div class="cap"><span>T temporal</span><span>nasal N</span></div></div>
+            <ol class="legend" id="lg-OD"></ol><div class="miss" id="ms-OD"></div>
+          </div>
+          <div class="eye" data-eye="OS">
+            <h4>OS <small>left eye</small></h4>
+            <div class="box"><textarea id="tx-OS" aria-label="Retina findings, left eye" placeholder="e.g. lattice from 4 to 5 o'clock"></textarea>
+              <button class="mic" data-mic="OS" aria-label="Dictate left eye findings" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0013 0M12 17.500V21M8.500 21h7"/></svg></button></div>
+            <div class="heard" id="hd-OS"></div>
+            <div class="chartwrap"><svg id="ch-OS" viewBox="0 0 440 440" role="img" aria-label="Fundus schematic, left eye"></svg><div class="cap"><span>N nasal</span><span>temporal T</span></div></div>
+            <ol class="legend" id="lg-OS"></ol><div class="miss" id="ms-OS"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec"><label for="ax">Assessment</label><textarea id="ax" rows="2"></textarea></div>
+      <div class="sec"><label for="pl">Plan</label><textarea id="pl" rows="2"></textarea></div>
+    </section>
+  </div>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/catalog.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/fundus.js"></script>
+<script src="js/summary.js"></script>
+<script src="js/macros.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var FLAG = { zone: 'distance from centre assumed', clock: 'clock hour assumed', extent: 'extent assumed', percent: 'fill not stated' };
+  var profile = CH.macros.starters ? CH.macros.starters() : null;
+  var tt;
+  function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+
+  /* Text in one eye's box -> findings for that eye. Same grammar as iClock, applied sentence by sentence. */
+  function read(text, eye) {
+    var list = [], last = null, missed = [], seq = 0;
+    var ctx = { eye: eye, section: 'fundus', capture: null };
+    String(text || '').split(/\n+|[.;](?=\s|$)/).forEach(function (raw) {
+      var s = raw.trim(); if (!s) return;
+      if (profile) { try { s = CH.macros.expand(s, profile).text; } catch (e) { /* keep the words as typed */ } }
+      var r = CH.parser.parse(s, { eye: eye, section: ctx.section || 'fundus', capture: null });
+      var drew = false;
+      r.actions.forEach(function (a) {
+        if (a.kind === 'finding' && a.finding && CH.lesions[a.finding.type] && CH.lesions[a.finding.type].chart === 'fundus') {
+          var f = JSON.parse(JSON.stringify(a.finding));
+          f.eye = eye; f.chart = 'fundus'; f.id = eye + (++seq); f.attrs = f.attrs || {}; f.loc = f.loc || {};
+          if (f.loc.near) {
+            var near = f.loc.near; delete f.loc.near;
+            var tg = list.slice().reverse().find(function (x) { return (near.types || []).indexOf(x.type) >= 0; });
+            if (tg) ['clock', 'clockFrom', 'clockTo', 'full', 'zone', 'r', 'at', 'ref', 'quadrant'].forEach(function (k) { if (tg.loc[k] != null) f.loc[k] = JSON.parse(JSON.stringify(tg.loc[k])); });
+          }
+          list.push(f); last = f; drew = true;
+        } else if (a.kind === 'amend' && last && a.patch) {
+          var p = a.patch;
+          if (p.loc) {
+            var loc = Object.assign({}, p.loc);
+            if (loc.half) { var c = CH.geo.quadrantClock(eye, loc.half); loc.clockFrom = CH.geo.normClock(c - 3); loc.clockTo = CH.geo.normClock(c + 3); loc.quadrant = loc.half; }
+            delete loc.half;
+            if (loc.quadrant && loc.clock == null && loc.clockFrom == null && !loc.full) loc.clock = CH.geo.quadrantClock(eye, loc.quadrant);
+            if (p.zones) loc.zone = p.zones.f || null;
+            if (loc.clock != null) { last.loc.clockFrom = null; last.loc.clockTo = null; last.loc.full = false; }
+            if (loc.clockFrom != null || loc.full) last.loc.clock = null;
+            Object.keys(loc).forEach(function (k) { var v = loc[k]; if (v !== null && v !== undefined && v !== false) last.loc[k] = v; });
+          }
+          if (p.size) last.size = p.size;
+          if (p.attrs) Object.assign(last.attrs, p.attrs);
+          if (p.note) last.note = (last.note ? last.note + ', ' : '') + p.note;
+          drew = true;
+        } else if (a.kind === 'update' && a.set) {
+          var m = a.match || {};
+          list.forEach(function (f) { if (m.cat ? (CH.lesions[f.type] || {}).cat === m.cat : (m.types || []).indexOf(f.type) >= 0) { Object.assign(f.attrs, a.set); drew = true; } });
+        }
+      });
+      if (!drew) missed.push(raw.trim());
+    });
+    return { list: list, missed: missed };
+  }
+
+  function draw(eye) {
+    var out = read($('tx-' + eye).value, eye), labels = {};
+    out.list.forEach(function (f, i) { labels[f.id] = String(i + 1); });
+    $('ch-' + eye).innerHTML = CH.fundus.svg({ eye: eye, findings: out.list, labels: labels });
+    var ol = $('lg-' + eye); ol.innerHTML = '';
+    out.list.forEach(function (f, i) {
+      var li = document.createElement('li'), n = document.createElement('span'), t = document.createElement('span');
+      n.className = 'n'; n.textContent = i + 1; t.textContent = CH.summary.describe(f);
+      li.appendChild(n); li.appendChild(t);
+      var g = CH.geo.resolveFundus(f);
+      if (g.placed === false) { var x = document.createElement('span'); x.className = 'flag'; x.textContent = 'not drawn: say where'; li.appendChild(x); }
+      (g.assumed || []).forEach(function (a) { if (FLAG[a]) { var s = document.createElement('span'); s.className = 'flag'; s.textContent = FLAG[a]; li.appendChild(s); } });
+      ol.appendChild(li);
+    });
+    if (!out.list.length) { var e = document.createElement('li'); e.className = 'empty'; e.textContent = 'Nothing drawn yet.'; ol.appendChild(e); }
+    $('ms-' + eye).textContent = out.missed.length ? 'Kept as text only: ' + out.missed.join(' · ') : '';
+  }
+  var timers = {};
+  ['OD', 'OS'].forEach(function (eye) {
+    $('tx-' + eye).addEventListener('input', function () { clearTimeout(timers[eye]); timers[eye] = setTimeout(function () { draw(eye); }, 120); });
+    draw(eye);
+  });
+
+  /* Voice: the microphone in each box types into that box. */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, active = null;
+  function stop() { if (rec) { try { rec.stop(); } catch (e) {} } }
+  function setMic(eye, on) { var b = document.querySelector('[data-mic="' + eye + '"]'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); if (!on) $('hd-' + eye).textContent = ''; }
+  function say(eye, words) {
+    var ta = $('tx-' + eye), w = words.trim(); if (!w) return;
+    if (/^(scratch that|undo that|delete that)\.?$/i.test(w)) { ta.value = ta.value.replace(/\s*[^.\n]*[.\n]?\s*$/, '').replace(/([^.\n])$/, '$1'); if (ta.value && !/[.\n]\s*$/.test(ta.value)) ta.value += '. '; }
+    else ta.value = (ta.value && !/\s$/.test(ta.value) ? ta.value + ' ' : ta.value) + w.replace(/[.]+$/, '') + '. ';
+    draw(eye);
+  }
+  document.querySelectorAll('[data-mic]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var eye = b.dataset.mic;
+      if (!SR) { toast('Dictation needs Chrome or Edge. Typing works everywhere.'); return; }
+      if (active === eye) { stop(); return; }
+      if (active) stop();
+      rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = 'en-CA';
+      rec.onstart = function () { active = eye; setMic(eye, true); };
+      rec.onresult = function (ev) {
+        var interim = '';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) { var r = ev.results[i]; if (r.isFinal) say(eye, r[0].transcript); else interim += r[0].transcript; }
+        $('hd-' + eye).textContent = interim;
+      };
+      rec.onerror = function (ev) { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Microphone blocked. Allow it in the address bar, then try again.'); };
+      rec.onend = function () { setMic(eye, false); if (active === eye) active = null; };
+      try { rec.start(); } catch (e) { toast('Could not start the microphone.'); }
+    });
+  });
+
+  /* Sample exam, typed out so the drawing can be watched. */
+  var SAMPLE = { OD: "Posterior vitreous detachment. Horseshoe tear at 11 o'clock anterior to the equator, half a disc diameter. Lattice from 1 to 3 o'clock. Retinal detachment from 10 to 12 macula on.", OS: "Lattice from 4 to 5 o'clock. No holes or tears." };
+  var typing = null;
+  function typeOut(eye, text, done) {
+    var ta = $('tx-' + eye), i = 0; ta.value = '';
+    typing = setInterval(function () { i += 2; ta.value = text.slice(0, i); draw(eye); if (i >= text.length) { clearInterval(typing); typing = null; if (done) done(); } }, 28);
+  }
+  $('sample').addEventListener('click', function () {
+    if (typing) return;
+    $('tx-OS').value = ''; draw('OS');
+    typeOut('OD', SAMPLE.OD, function () { typeOut('OS', SAMPLE.OS, function () {
+      $('ax').value = 'Acute posterior vitreous detachment right eye with horseshoe tear and localized superotemporal detachment, macula on. Lattice both eyes.';
+      $('pl').value = 'Laser retinopexy right eye today. Review retinal detachment warning symptoms. Follow up in 1 week.';
+    }); });
+  });
+  $('clear').addEventListener('click', function () { if (typing) { clearInterval(typing); typing = null; } ['OD', 'OS'].forEach(function (e) { $('tx-' + e).value = ''; draw(e); }); $('ax').value = ''; $('pl').value = ''; });
+  $('sign').addEventListener('click', function () { toast('Demo only. In an EMR, the note and both schematics would be saved to the chart here.'); });
+  document.querySelectorAll('[data-x]').forEach(function (b) { b.addEventListener('click', function () { toast('Not part of this demo.'); }); });
+})();
+</script>
+</body>
+</html>
