@@ -165,6 +165,18 @@ a.stat{color:inherit;display:block}a.stat:hover{text-decoration:none;border-colo
 #note td,#note th{border:1px solid var(--line2);padding:3px 10px;min-width:70px;text-align:left}
 #note th{background:#f4f6f9;font-weight:600;font-size:12px}
 #note[contenteditable=false]{background:#fbfbfc;color:#27303f}
+.fundus{border-top:1px solid var(--line);padding:14px 26px 18px}
+.fhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.fhead h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#33506e}
+.pens{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.pens .sep{width:1px;height:18px;background:var(--line2)}
+.pen{width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px var(--line2);padding:0}
+.pen.on,.pens .btn.on{box-shadow:0 0 0 2px var(--ac)}
+.feyes{display:grid;grid-template-columns:repeat(2,minmax(0,320px));gap:18px}
+.feyes figure{margin:0}.feyes figcaption{text-align:center;font-weight:650;color:var(--ink2);margin-top:4px}
+.fpad{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.fpad svg,.fpad canvas{position:absolute;inset:0;width:100%;height:100%}
+.fpad canvas{cursor:crosshair;touch-action:none}.fpad.ro canvas{cursor:default;pointer-events:none}
 .efoot{display:flex;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);color:var(--mu);font-size:12px}
 
 /* imaging */
@@ -460,9 +472,47 @@ a.stat{color:inherit;display:block}a.stat:hover{text-decoration:none;border-colo
       ed = '<div class="ehead"><h3>' + esc(cur.type) + '</h3><span class="mu">' + esc(fmt(cur.date)) + ' · ' + esc(cur.by) + '</span><span class="sp" style="flex:1"></span><span class="pill ' + (draft ? 'warn' : 'ok') + '" id="vstatus">' + (draft ? 'Draft' : 'Signed') + '</span></div>' +
         '<div class="bar">' + (draft ? '<button class="tb" data-cmd="bold" title="Bold"><b>B</b></button><button class="tb" data-cmd="italic" title="Italic"><i>I</i></button><button class="tb" data-cmd="underline" title="Underline"><u>U</u></button><button class="tb" data-cmd="insertUnorderedList" title="Bulleted list">•</button><span class="sep"></span><button class="btn sm" data-act="noteImage">Insert image</button><input type="file" id="noteFile" accept="image/*" hidden><span class="sp"></span><button class="btn sm" data-act="noteDiscard" data-id="' + cur.id + '">Discard changes</button><button class="btn sm" data-act="noteSave" data-id="' + cur.id + '">Save draft</button><button class="btn sm pri" data-act="noteSign" data-id="' + cur.id + '">Sign note</button>' : '<span class="mu">This note is signed and locked.</span><span class="sp"></span><button class="btn sm" data-act="notePrint">Print</button><button class="btn sm" data-act="noteReopen" data-id="' + cur.id + '">Reopen note</button>') + '</div>' +
         '<div id="note" data-id="' + cur.id + '" contenteditable="' + (draft ? 'true' : 'false') + '" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Visit note">' + cur.html + '</div>' +
+        fundusBox(cur, draft) +
         '<div class="efoot"><span id="nstate">' + (draft ? 'Draft. Changes are kept as you type.' : 'Signed by ' + esc(cur.by) + '.') + '</span></div>';
     }
     return '<div class="visits"><div class="card vlist"><div class="newnote"><select id="tpl" aria-label="Note template">' + Object.keys(TEMPLATES).map(function (k) { return '<option value="' + k + '">' + TEMPLATES[k].name + '</option>'; }).join('') + '</select><button class="btn pri" data-act="noteNew" data-pid="' + p.id + '">New note</button></div><ul class="list">' + list + '</ul></div><div class="card editor">' + ed + '</div></div>';
+  }
+  /* ── fundus drawing: a blank diagram for each eye that is drawn on by hand ── */
+  var PENS = [['#c62828', 'Red'], ['#1e5fc2', 'Blue'], ['#2e7d32', 'Green'], ['#e0a100', 'Yellow'], ['#1c1c1c', 'Black']];
+  function template(eye) {
+    var c = 160, R = 140, o = '<svg viewBox="0 0 320 320" aria-hidden="true"><g fill="none" stroke="#7d8796" stroke-width="1">';
+    o += '<circle cx="160" cy="160" r="' + R + '"/><circle cx="160" cy="160" r="' + (R * 0.82) + '"/><circle cx="160" cy="160" r="' + (R * 0.6) + '"/>';
+    for (var h = 0; h < 12; h++) { var a = h * Math.PI / 6, x1 = c + Math.sin(a) * R * 0.6, y1 = c - Math.cos(a) * R * 0.6, x2 = c + Math.sin(a) * R, y2 = c - Math.cos(a) * R; o += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'L' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '" stroke="#c3cad4"/>'; }
+    var dx = (eye === 'OD' ? 1 : -1) * R * 0.2;
+    o += '<circle cx="' + (c + dx) + '" cy="158" r="7" stroke="#7d8796"/><circle cx="160" cy="160" r="1.500" fill="#7d8796"/></g><g font-family="Arial,sans-serif" font-size="9" fill="#6c7789" text-anchor="middle">';
+    ['XII', 'III', 'VI', 'IX'].forEach(function (t, i) { var a = i * Math.PI / 2; o += '<text x="' + (c + Math.sin(a) * (R + 9)) + '" y="' + (c - Math.cos(a) * (R + 9) + 3) + '">' + t + '</text>'; });
+    return o + '</g></svg>';
+  }
+  function fundusBox(v, draft) {
+    var d = v.draw || {};
+    return '<div class="fundus"><div class="fhead"><h3>Fundus drawing</h3>' + (draft ? '<div class="pens" role="toolbar" aria-label="Drawing tools">' + PENS.map(function (p, i) { return '<button class="pen' + (i === 0 ? ' on' : '') + '" data-act="pen" data-c="' + p[0] + '" title="' + p[1] + ' pen" aria-label="' + p[1] + ' pen" style="--c:' + p[0] + '"></button>'; }).join('') + '<button class="btn sm" data-act="pen" data-c="erase">Eraser</button><span class="sep"></span><button class="btn sm" data-act="drawUndo">Undo</button><button class="btn sm" data-act="drawClear">Clear</button></div>' : '<span class="mu">Locked with the note.</span>') + '</div>' +
+      '<div class="feyes">' + ['OD', 'OS'].map(function (e) { return '<figure><div class="fpad' + (draft ? '' : ' ro') + '">' + template(e) + '<canvas width="640" height="640" data-eye="' + e + '" aria-label="Fundus drawing ' + e + '"></canvas></div><figcaption>' + e + '</figcaption></figure>'; }).join('') + '</div></div>';
+  }
+  var pen = { c: '#c62828', hist: [] };
+  function wireFundus() {
+    var note = $('#note'); if (!note) return; var v = visit(note.dataset.id); if (!v) return;
+    pen.hist = [];
+    $$('.fundus canvas').forEach(function (cv) {
+      var g = cv.getContext('2d'), eye = cv.dataset.eye, on = false, moved = false, last = null;
+      if (v.draw && v.draw[eye]) { var im = new Image(); im.onload = function () { g.drawImage(im, 0, 0, 640, 640); }; im.src = v.draw[eye]; }
+      if (v.status !== 'draft') return;
+      function at(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * 640 / r.width, y: (e.clientY - r.top) * 640 / r.height }; }
+      cv.addEventListener('pointerdown', function (e) { on = true; moved = false; last = at(e); pen.hist.push({ eye: eye, img: g.getImageData(0, 0, 640, 640) }); if (pen.hist.length > 30) pen.hist.shift(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+      cv.addEventListener('pointermove', function (e) {
+        if (!on) return; var p = at(e); moved = true;
+        g.globalCompositeOperation = pen.c === 'erase' ? 'destination-out' : 'source-over';
+        g.strokeStyle = pen.c === 'erase' ? '#000' : pen.c; g.lineWidth = pen.c === 'erase' ? 26 : 5; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y); g.stroke(); last = p;
+      });
+      // whatever is on the diagram when the pen lifts is what the chart keeps
+      var up = function () { if (!on) return; on = false; g.globalCompositeOperation = 'source-over'; v.draw = v.draw || {}; v.draw[eye] = cv.toDataURL('image/png'); save(); var st = $('#nstate'); if (st) st.textContent = 'Drawing saved at ' + clock() + '.'; };
+      cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    });
   }
   function tabImaging(p) {
     var im = db.images.filter(function (i) { return i.pid === p.id; }).sort(byDate);
@@ -490,10 +540,10 @@ a.stat{color:inherit;display:block}a.stat:hover{text-decoration:none;border-colo
     v.style.padding = r.page === 'chart' ? '0' : ''; v.style.display = r.page === 'chart' ? 'flex' : ''; v.style.flexDirection = 'column';
     v.innerHTML = ({ day: pageDay, patients: pagePatients, inbox: pageInbox, billing: pageBilling, reports: pageReports, chart: pageChart })[r.page](r);
     if (r.page === 'inbox' && r.sub) { var m = db.inbox.filter(function (x) { return x.id === r.sub; })[0]; if (m && !m.read) { m.read = true; save(); frame(); } }
-    wireNote();
+    wireNote(); wireFundus();
     document.title = (r.page === 'chart' && P(r.pid) ? nm(P(r.pid)) + ' · ' : '') + 'Demo EMR';
   }
-  function retab() { var r = route(), p = P(r.pid); if (r.page !== 'chart' || !p) return render(); $('#tab').innerHTML = ({ summary: tabSummary, visits: tabVisits, imaging: tabImaging, documents: tabDocs, meds: tabMeds })[r.tab] ? ({ summary: tabSummary, visits: tabVisits, imaging: tabImaging, documents: tabDocs, meds: tabMeds })[r.tab](p, r) : tabSummary(p, r); $('#rail').innerHTML = rail(p); wireNote(); }
+  function retab() { var r = route(), p = P(r.pid); if (r.page !== 'chart' || !p) return render(); $('#tab').innerHTML = ({ summary: tabSummary, visits: tabVisits, imaging: tabImaging, documents: tabDocs, meds: tabMeds })[r.tab] ? ({ summary: tabSummary, visits: tabVisits, imaging: tabImaging, documents: tabDocs, meds: tabMeds })[r.tab](p, r) : tabSummary(p, r); $('#rail').innerHTML = rail(p); wireNote(); wireFundus(); }
 
   /* ── the note editor ── */
   function visit(id) { return db.visits.filter(function (v) { return v.id === id; })[0]; }
@@ -583,6 +633,9 @@ a.stat{color:inherit;display:block}a.stat:hover{text-decoration:none;border-colo
     noteSign: function (b) { var n = $('#note'), v = visit(b.dataset.id); v.html = n.innerHTML; v.saved = v.html; v.status = 'signed'; db.inbox.forEach(function (m) { if (m.kind === 'task' && m.pid === v.pid && /unsigned/i.test(m.subject)) m.done = true; }); save(); retab(); frame(); toast('Note signed at ' + clock()); },
     noteReopen: function (b) { var v = visit(b.dataset.id); v.status = 'draft'; save(); retab(); toast('Note reopened for editing'); },
     notePrint: function () { toast('Sent to the print queue'); },
+    pen: function (b) { pen.c = b.dataset.c; $$('.pens [data-act=pen]').forEach(function (x) { x.classList.toggle('on', x === b); }); },
+    drawUndo: function () { var h = pen.hist.pop(); if (!h) { toast('Nothing to undo'); return; } var cv = $('.fundus canvas[data-eye=' + h.eye + ']'), v = visit($('#note').dataset.id); cv.getContext('2d').putImageData(h.img, 0, 0); v.draw = v.draw || {}; v.draw[h.eye] = cv.toDataURL('image/png'); save(); },
+    drawClear: function () { var v = visit($('#note').dataset.id); $$('.fundus canvas').forEach(function (cv) { var g = cv.getContext('2d'); pen.hist.push({ eye: cv.dataset.eye, img: g.getImageData(0, 0, 640, 640) }); g.clearRect(0, 0, 640, 640); }); v.draw = {}; save(); toast('Drawing cleared'); },
     imgAttach: function () { $('#imgFile').click(); },
     imgOpen: function (b) { box(b.dataset.id); },
     imgClose: function () { box(null); },
